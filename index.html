@@ -20,10 +20,10 @@
     <div id="output"></div>
 
     <script>
+        // Utilisation d'APIs stables qui ne bloquent pas les requêtes
         const targets = [
             { name: 'GitHub', url: 'https://api.github.com/users/{u}' },
             { name: 'Twitter/X', url: 'https://nitter.net/{u}' },
-            { name: 'Instagram', url: 'https://www.instagram.com/{u}/json/' },
             { name: 'Reddit', url: 'https://www.reddit.com/user/{u}.json' },
             { name: 'TikTok', url: 'https://www.tiktok.com/@{u}' },
             { name: 'Steam', url: 'https://steamcommunity.com/id/{u}' }
@@ -55,13 +55,13 @@
             output.innerHTML = resultsHTML;
         }
 
-        // --- AJOUT DE CETTE PARTIE POUR LIRE LE PARAMÈTRE URL ---
+        // Lecture automatique du paramètre URL
         window.onload = function() {
             const params = new URLSearchParams(window.location.search);
             const target = params.get('target') || params.get('user');
             if (target) {
                 document.getElementById('target').value = target;
-                scan(); // Lance le scan automatiquement dès l'ouverture
+                scan();
             }
         };
     </script>
