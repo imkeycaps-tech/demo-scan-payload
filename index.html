@@ -62,15 +62,15 @@
             for (const site of targets) {
                 const result = await checkSite(site, username);
                 if (result.found) {
-                    resultsHTML += `<span class="found">[✅] ${site.name}: ${result.link}</span>`;
+                    resultsHTML += `[✅] ${site.name}: ${result.link}\n`;
                     count++;
                 } else {
-                    resultsHTML += `<span class="not-found">[❌] ${site.name} : Non trouvé</span>`;
+                    resultsHTML += `[❌] ${site.name} : Non trouvé\n`;
                 }
             }
 
             if (count === 0) {
-                resultsHTML = '<span class="not-found">Aucun profil trouvé pour ce pseudo.</span>';
+                resultsHTML = 'Aucun profil trouvé pour ce pseudo.\n';
             }
 
             // Remplacement du contenu de la page par uniquement les résultats
