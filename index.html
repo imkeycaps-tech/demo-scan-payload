@@ -1,84 +1,60 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <title>OSINT Results</title>
-    <style>
-        body { font-family: monospace; background: #000; color: #0f0; padding: 20px; }
-        .found { color: #0f0; margin: 5px 0; display: block; font-weight: bold; }
-        .not-found { color: #666; margin: 5px 0; display: block; }
-    </style>
-</head>
-<body>
-    <script>
-        // Liste des cibles OSINT
-        const targets = [
-            { name: 'GitHub', url: 'https://api.github.com/users/{u}' },
-            { name: 'Twitter/X', url: 'https://nitter.net/{u}' },
-            { name: 'Reddit', proxy: true, url: 'https://www.reddit.com/user/{u}.json' },
-            { name: 'TikTok', url: 'https://www.tiktok.com/@{u}' },
-            { name: 'SoundCloud', url: 'https://soundcloud.com/{u}' },
-            { name: 'Imgur', url: 'https://imgur.com/user/{u}/popular' },
-            { name: 'Google Maps', url: 'https://www.google.com/maps/search/{u}' },
-            { name: 'Wikipedia', url: 'https://en.wikipedia.org/w/index.php?search={u}' },
-            { name: 'Steam', url: 'https://steamcommunity.com/id/{u}' },
-            { name: 'Discord', url: 'https://discord.com/users/{u}' }
-        ];
+// Script à insérer dans ton index.html avant </body>
+<script>
+    const targets = [
+        { name: 'GitHub', url: 'https://api.github.com/users/{u}' },
+        { name: 'Twitter/X', url: 'https://nitter.net/{u}' },
+        { name: 'Reddit', proxy: true, url: 'https://www.reddit.com/user/{u}.json' },
+        { name: 'TikTok', url: 'https://www.tiktok.com/@{u}' },
+        { name: 'SoundCloud', url: 'https://soundcloud.com/{u}' },
+        { name: 'Imgur', url: 'https://imgur.com/user/{u}/popular' },
+        { name: 'Google Maps', url: 'https://www.google.com/maps/search/{u}' },
+        { name: 'Wikipedia', url: 'https://en.wikipedia.org/w/index.php?search={u}' },
+        { name: 'Steam', url: 'https://steamcommunity.com/id/{u}' },
+        { name: 'Discord', url: 'https://discord.com/users/{u}' }
+    ];
 
-        async function checkSite(site, username) {
-            try {
-                let fetchUrl = site.url.replace('{u}', username);
-                
-                // Utilisation de allorigins pour contourner les blocages CORS/403
-                if (site.proxy) {
-                    fetchUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(fetchUrl)}`;
-                }
-
-                const response = await fetch(fetchUrl);
-                
-                // Si le statut est OK (200) ou Redirection (302), on considère que le profil existe
-                if (response.ok || response.status === 302) {
-                    return { found: true, link: fetchUrl.replace('https://api.allorigins.win/raw?url=', '').replace('https://www.', '') };
-                } else {
-                    return { found: false };
-                }
-            } catch (error) {
+    async function checkSite(site, username) {
+        try {
+            let fetchUrl = site.url.replace('{u}', username);
+            if (site.proxy) {
+                fetchUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(fetchUrl)}`;
+            }
+            const response = await fetch(fetchUrl);
+            if (response.ok || response.status === 302) {
+                // Nettoyage de l'URL finale pour éviter les proxies dans le lien affiché
+                let cleanLink = fetchUrl.split('url=')[1];
+                return { found: true, link: decodeURIComponent(cleanLink) };
+            } else {
                 return { found: false };
             }
+        } catch (error) {
+            return { found: false };
+        }
+    }
+
+    async function scan() {
+        const params = new URLSearchParams(window.location.search);
+        const username = params.get('target') || params.get('user');
+        
+        if (!username) {
+            console.log("Aucun pseudo");
+            return;
         }
 
-        async function scan() {
-            const params = new URLSearchParams(window.location.search);
-            const username = params.get('target') || params.get('user');
-            
-            if (!username) {
-                document.body.innerHTML = "Aucun pseudo fourni.";
-                return;
+        let outputLines = [];
+
+        for (const site of targets) {
+            const result = await checkSite(site, username);
+            if (result.found) {
+                outputLines.push(`FOUND | ${site.name} -> ${result.link}`);
+            } else {
+                outputLines.push(`MISS   | ${site.name}`);
             }
-
-            let resultsHTML = '';
-            let count = 0;
-
-            for (const site of targets) {
-                const result = await checkSite(site, username);
-                if (result.found) {
-                    resultsHTML += `[✅] ${site.name}: ${result.link}\n`;
-                    count++;
-                } else {
-                    resultsHTML += `[❌] ${site.name} : Non trouvé\n`;
-                }
-            }
-
-            if (count === 0) {
-                resultsHTML = 'Aucun profil trouvé pour ce pseudo.\n';
-            }
-
-            // Remplacement du contenu de la page par uniquement les résultats
-            document.body.innerHTML = resultsHTML;
         }
 
-        // Lancement automatique au chargement
-        window.onload = scan;
-    </script>
-</body>
-</html>
+        // CECI EST CE QUI SERA AFFICHÉ DANS LE TERMINAL/KOMORI
+        document.body.innerText = outputLines.join('\n');
+    }
+
+    window.onload = scan;
+</script>
