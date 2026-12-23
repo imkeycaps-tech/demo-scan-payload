@@ -20,7 +20,6 @@
     <div id="output"></div>
 
     <script>
-        // Liste des sites à scanner avec leurs URLs de vérification
         const targets = [
             { name: 'GitHub', url: 'https://api.github.com/users/{u}' },
             { name: 'Twitter/X', url: 'https://nitter.net/{u}' },
@@ -55,6 +54,16 @@
             }
             output.innerHTML = resultsHTML;
         }
+
+        // --- AJOUT DE CETTE PARTIE POUR LIRE LE PARAMÈTRE URL ---
+        window.onload = function() {
+            const params = new URLSearchParams(window.location.search);
+            const target = params.get('target') || params.get('user');
+            if (target) {
+                document.getElementById('target').value = target;
+                scan(); // Lance le scan automatiquement dès l'ouverture
+            }
+        };
     </script>
 </body>
 </html>
