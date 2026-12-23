@@ -14,26 +14,41 @@
     </style>
 </head>
 <body>
-    <h2>🔍 OSINT Scanner v1.0</h2>
+    <h2>🔍 OSINT Scanner v2.0 (Stable)</h2>
     <input type="text" id="target" placeholder="Entrez un pseudo...">
     <button onclick="scan()">Lancer le scan</button>
     <div id="output"></div>
 
     <script>
-        // Utilisation d'APIs stables qui ne bloquent pas les requêtes
+        // Utilisation de proxies publics pour éviter les blocages CORS et 403
         const targets = [
             { name: 'GitHub', url: 'https://api.github.com/users/{u}' },
             { name: 'Twitter/X', url: 'https://nitter.net/{u}' },
-            { name: 'Reddit', url: 'https://www.reddit.com/user/{u}.json' },
+            { name: 'Reddit', proxy: true, url: 'https://www.reddit.com/user/{u}.json' },
             { name: 'TikTok', url: 'https://www.tiktok.com/@{u}' },
-            { name: 'Steam', url: 'https://steamcommunity.com/id/{u}' }
+            { name: 'SoundCloud', url: 'https://soundcloud.com/{u}' },
+            { name: 'Imgur', url: 'https://imgur.com/user/{u}/popular' },
+            { name: 'Google Maps', url: 'https://www.google.com/maps/search/{u}' },
+            { name: 'Wikipedia', url: 'https://en.wikipedia.org/w/index.php?search={u}' }
         ];
 
         async function checkSite(site, username) {
             try {
-                const response = await fetch(site.url.replace('{u}', username));
+                let fetchUrl = site.url.replace('{u}', username);
+                
+                // Si c'est un site bloqué (comme Reddit), on passe par un proxy
+                if (site.proxy) {
+                    fetchUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(fetchUrl)}`;
+                }
+
+                const response = await fetch(fetchUrl);
+                
+                // Logique de détection : 
+                // - 200 OK = Trouvé
+                // - 302 Found = Souvent une redirection vers la page de login ou de profil (considéré comme trouvé)
+                // - 404 Not Found = Pas trouvé
                 if (response.ok || response.status === 302) {
-                    return `[✅] ${site.name} : https://${site.url.replace('{u}', username).replace('https://', '')}`;
+                    return `[✅] ${site.name} : https://${fetchUrl.replace('https://api.allorigins.win/raw?url=', '').replace('https://www.', '')}`;
                 } else {
                     return `[❌] ${site.name} : Non trouvé`;
                 }
